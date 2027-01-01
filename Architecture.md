@@ -78,6 +78,7 @@ Stores parsed tracklist metadata for song search indexing[cite: 1, 6].
     }
   ]
 }
+```
 
 ## Changelog
 
