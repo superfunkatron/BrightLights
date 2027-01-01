@@ -134,21 +134,20 @@
          * hardware goes live. Nothing in the UI code knows how lighting is delivered.
          * Payload values mirror Architecture.md section 6 and the "Reset to Warm Ambient Glow" JSON. */
         const LIGHTS_CONFIG = {
-            mode: 'off',                          // 'off' | 'wled-http' | 'supabase-relay'
-            wledBaseUrl: 'http://wled-kallax.local', // wled-http only; use the reserved IP from SOP Procedure A if mDNS is flaky
-            relayTable: 'light_commands',         // supabase-relay only
-            cubesTable: 'cubes',                  // source of LED ranges (led_start_index / led_stop_index)
-            timeoutMs: 3000,
-            totalLeds: 320,                       // ambient segment spans 0..totalLeds (from the reset payload)
-            active:  { bri: 255, transition: 5,  colour: [255, 180, 50]  },
-            ambient: { bri: 51,  transition: 10, colour: [255, 200, 120] },
-            holdSeconds: 20,                      // how long a cube stays lit before the page restores ambient
-        };
+    mode: 'wled-http',                      // 'off' | 'wled-http' | 'supabase-relay'
+    wledBaseUrl: 'http://192.168.1.50',      // reserved LAN IP from SOP Procedure A
+    relayTable: 'light_commands',
+    cubesTable: 'cubes',
+    timeoutMs: 3000,
+    totalLeds: 320,
+    active:  { bri: 180, transition: 5,  colour: [255, 180, 50]  },
+    ambient: { bri: 51,  transition: 10, colour: [255, 200, 120] },
+    holdSeconds: 20,
+};
 
-        /* Static fallback for cube -> LED range, used if the `cubes` table can't be read. e.g.
-         *   '001A': { start: 0, stop: 19 },
-         * `stop` is passed to WLED unchanged, and WLED treats it as exclusive. */
-        const CUBE_MAP = {};
+const CUBE_MAP = {
+    // '001A': { start: 0, stop: 19 },
+};
 
         /* =====================================================================
          * 2. DATA LAYER: fetch, cache, normalise
@@ -233,21 +232,27 @@
 
         // Reads LED ranges from the `cubes` table so the database stays the single source of truth.
         async function loadCubeMap() {
-            if (LIGHTS_CONFIG.mode === 'off') return;
-            try {
-                const { data, error } = await db
-                    .from(LIGHTS_CONFIG.cubesTable)
-                    .select('cube_id,led_start_index,led_stop_index');
-                if (error) throw error;
-                for (const c of data) {
-                    cubeMap[String(c.cube_id).toUpperCase()] = { start: c.led_start_index, stop: c.led_stop_index };
-                }
-                cubeMapLoaded = true;
-            } catch (err) {
-                console.warn('Could not read cubes table; using static CUBE_MAP only.', err);
-                cubeMapLoaded = Object.keys(cubeMap).length > 0;
-            }
+    if (LIGHTS_CONFIG.mode === 'off') return;
+    const nextMap = { ...CUBE_MAP };
+    try {
+        const { data, error } = await db
+            .from(LIGHTS_CONFIG.cubesTable)
+            .select('cube_id,led_start_index,led_stop_index');
+        if (error) throw error;
+        for (const c of data ?? []) {
+            const start = Number(c.led_start_index);
+            const stop = Number(c.led_stop_index);
+            if (!c.cube_id || !Number.isFinite(start) || !Number.isFinite(stop) || stop <= start) continue;
+            nextMap[String(c.cube_id).toUpperCase()] = { start, stop };
         }
+        cubeMap = nextMap;
+        cubeMapLoaded = true;
+    } catch (err) {
+        console.warn('Could not read cubes table; using static CUBE_MAP only.', err);
+        cubeMap = nextMap;
+        cubeMapLoaded = Object.keys(cubeMap).length > 0;
+    }
+}
 
         // WLED payloads. Shapes follow Architecture.md section 6: one segment (id 0) re-bounded per cube.
         // To verify on the hardware: LEDs outside segment 0 should go dark while a cube is lit.
