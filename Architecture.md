@@ -81,8 +81,10 @@ Stores parsed tracklist metadata for song search indexing[cite: 1, 6].
 
 ## Changelog
 
-### 2027-01-01 — Baseline Backup & LAN Verification Recording
-- **WLED Backup Exported:** Exported a WLED configuration/preset backup (**Config → Security & Updates → Backup configuration**) prior to Kallax cutting and full-grid wiring.
-- **DHCP Reservation & API Check:** Reserved `192.168.86.26` for the MagWLED-2 MAC address in Google Wifi / Google Home, then verified `GET /json/info`, `POST /json/state` (conservative bench brightness), state read-back, ambient restore, and `BrightLights` local HTTP trigger flow.
+### 2027-01-01 — MagWLED-2 Bench Bring-Up & BrightLights LAN Config
+- **Controller Endpoint:** Reserved and verified DHCP IP `192.168.86.26` for the MagWLED-2 controller on the local Wi-Fi network (replacing reliance on mDNS `wled-kallax.local` during LAN testing).
+- **Frontend Lighting Contract:** Committed `LIGHTS_CONFIG` updates in `index.html` (`mode: 'wled-http'`, `wledBaseUrl: 'http://192.168.86.26'`) so cube highlight actions post JSON payloads to `/json/state` over local HTTP.
+- **Verification:** Confirmed `/json/info` (`200 OK`), `/json/state` segment highlighting and read-back, ambient reset, and end-to-end trigger behavior from a local HTTP server serving `BrightLights`.
+- **Open Constraints:** Direct `http://192.168.86.26` calls remain subject to browser mixed-content blocking when `BrightLights` is opened over `https://` (GitHub Pages); `supabase-relay` remains the planned path for HTTPS-hosted clients. Per-channel output limits (5A max per MagWLED-2 channel) and final Kallax cube-to-LED segment indices remain to be locked before cutting strips.restore, and `BrightLights` local HTTP trigger flow.
 - **Repo Sync:** Committed the `BrightLights` `LIGHTS_CONFIG` update to `index.html` and recorded the bring-up in `Architecture.md`.
 - **Next Maintenance Gate:** Re-export the WLED backup and update `CUBE_MAP` / Supabase `cubes` ranges whenever strip lengths, power injections, or output-channel assignments change.
