@@ -41,6 +41,14 @@
 3. Access local Wi-Fi router management page to confirm IP reservation for `<magwled_ip>`[cite: 2, 5].
 4. Open browser to `http://<magwled_ip>` to verify WLED web UI interface[cite: 2, 5].
 
+## Changelog
+
+### 2027-01-01 — Baseline Backup & LAN Verification Recording
+- **WLED Backup Exported:** Exported a WLED configuration/preset backup (**Config → Security & Updates → Backup configuration**) prior to Kallax cutting and full-grid wiring.
+- **DHCP Reservation & API Check:** Reserved `192.168.86.26` for the MagWLED-2 MAC address in Google Wifi / Google Home, then verified `GET /json/info`, `POST /json/state` (conservative bench brightness), state read-back, ambient restore, and `BrightLights` local HTTP trigger flow.
+- **Repo Sync:** Committed the `BrightLights` `LIGHTS_CONFIG` update to `index.html` and recorded the bring-up in `Architecture.md`.
+- **Next Maintenance Gate:** Re-export the WLED backup and update `CUBE_MAP` / Supabase `cubes` ranges whenever strip lengths, power injections, or output-channel assignments change.
+
 ### Procedure B: Individual Cube Segment Failure
 1. Inspect 3-wire micro-connector leading to the non-responsive cube profile[cite: 2, 5].
 2. Check WLED Segment Config: ensure segment bounds (`start_index` to `stop_index`) match database parameters in `ARCHITECTURE.md`[cite: 1, 2].
